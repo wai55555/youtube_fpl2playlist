@@ -1,6 +1,6 @@
 # Privacy Policy
 
-youtube_make_playlists is a personal, locally-run script that creates
+youtube_fpl2playlist is a personal, locally-run script that creates
 YouTube playlists from local track-list files using the YouTube Data API v3.
 
 - The script runs entirely on the user's own computer.
@@ -17,7 +17,7 @@ Contact: via GitHub issues on this repository.
 
 ## プライバシーポリシー
 
-youtube_make_playlists は、ローカルの曲リストから YouTube Data API v3 を
+youtube_fpl2playlist は、ローカルの曲リストから YouTube Data API v3 を
 使ってプレイリストを作成する、個人用のローカル実行スクリプトです。
 
 - スクリプトは利用者自身のコンピュータ上でのみ動作します。

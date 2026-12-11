@@ -150,7 +150,7 @@ def parse_md(path: Path) -> list[Track]:
         duration = parse_duration(cells[-1])           # 右端アンカー
 
         if len(cells) > len(header) and cells[1].endswith(".zip"):
-            # タイトル自体が 'xxx.zip|01-曲名' の行（Wizardry 等）
+            # タイトル自体が 'xxx.zip|01-曲名' の行（ファイル名がタイトル欄に入っているケース）
             title = cells[1] + "|" + cells[2]
             artist = album = ""
         else:

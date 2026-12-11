@@ -1,8 +1,16 @@
-# fpl (.md) → YouTube プレイリスト作成スクリプト
+# youtube_fpl2playlist — fpl / .md → YouTube プレイリスト作成
 
-`00000001.md` 〜 `00000005.md`（foobar2000 の .fpl を変換した曲リスト、全441曲）を
-YouTube で検索し、ファイルごとに自分の YouTube アカウントへ
-本物のプレイリストとして作成します。
+foobar2000 のプレイリスト (`.fpl`) を Markdown の曲リストに変換し（`fpl2md`）、
+その曲リストを YouTube で検索して、ファイルごとに自分の YouTube アカウントへ
+本物のプレイリストとして作成します（`make_playlists.py`）。
+
+| ツール | 役割 | 必要なもの |
+|---|---|---|
+| `fpl2md/` | `.fpl` → `.md`（曲リスト）変換 | Python 3.8+（標準ライブラリのみ） |
+| `make_playlists.py` | `.md` → YouTube プレイリスト作成 | YouTube Data API v3 + yt-dlp |
+
+例: `fpl2md` で作った `00000001.md` 〜 `00000005.md`（全441曲）をまとめて
+プレイリスト化できます。
 
 ## なぜこの構成か（quota の話）
 
@@ -25,10 +33,44 @@ YouTube Data API v3 の公式 Quota Calculator での単価:
 その日の上限を守って自動停止します。翌日以降に再実行すれば続きから再開します。
 既にプレイリストに入っている動画は二重追加しません。
 
+## fpl2md（.fpl → .md 変換）
+
+`fpl2md/` は foobar2000 のプレイリスト (`.fpl`) を Markdown の表に変換するツールです。
+Python 3.8+ があれば動き、追加ライブラリは不要です。
+
+- 対応形式: `playlists-v1.4`（foobar2000 1.4 以降） / 旧 `.fpl`（〜1.3 系） /
+  解釈できない亜種は文字列スキャンによるフォールバック抽出（出力にその旨を明記）
+- 読み取る情報: タイトル / アーティスト / アルバム等のタグ、サブソング番号
+  （1ファイル複数曲の場合）、再生時間
+- タグが無いトラックはファイル名から表示名を作る
+
+### ドラッグ&ドロップ (Windows)
+
+`fpl2md/fpl2md.bat` に `.fpl` をドラッグ&ドロップすると、同じフォルダに同名の `.md` が
+できます（複数ファイルの一括ドロップも可）。`fpl2md.bat` と `fpl2md.py` は同じフォルダに
+置いてください。
+
+### コマンドライン
+
+```powershell
+python fpl2md/fpl2md.py playlist.fpl              # playlist.md を同じ場所に作る
+python fpl2md/fpl2md.py a.fpl b.fpl               # 複数まとめて変換
+python fpl2md/fpl2md.py playlist.fpl -o list.md   # 出力先を指定（入力1件のとき）
+```
+
+| オプション | 効果 |
+|---|---|
+| `--csv` | Markdown と一緒に CSV（Excel で開ける UTF-8 BOM 付き）も出力 |
+| `--filter-nsfw` | NSFW らしい曲名/パスのトラックを除外（出力には除外件数だけを残し、曲名は載せない） |
+| `--nsfw-word 語句` | NSFW 判定キーワードを追加（複数指定可） |
+| `--youtube` | 各曲の YouTube 検索リンク列を追加（タイトル+アーティストで検索） |
+
+出力形式・既知の制限など詳しい仕様は [`fpl2md/README.md`](fpl2md/README.md) を参照してください。
+
 ## セットアップ
 
 ```powershell
-cd youtube-playlists-from-fpl
+cd youtube_fpl2playlist
 py -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -91,13 +133,14 @@ python make_playlists.py all                             # parse→search→crea
 パース時の工夫:
 
 - md の表はファイル名欄の `|` が列をずらすため、長さは右端から取得（441曲全て取得確認済み）
-- タイトルが `Soundtrack` の行（Cradle 等）はファイル名から実タイトルを復元
-- タイトル自体が `xxx.zip|01-曲名` の行（Wizardry 等）は zip 名を文脈に実タイトルで検索
+- タイトルが `Soundtrack` だけの行は、ファイル名（zip 名 + 連番 + 曲名）から実タイトルを復元
+- タイトル欄が `xxx.zip|01-曲名` のようにファイル名そのものになっている行は、
+  zip 名（アルバム名）を文脈に実タイトルで検索
 
 ## 既知の限界
 
-- 同人・古いゲーム音楽など YouTube に単曲動画が無い曲は `not_found` になります
-  （全集動画しか無い Dyna Brothers 2、ニコニコにしか無い東方同人など）。
+- 同人・古いゲーム音楽など、YouTube に単曲動画が無い曲は `not_found` になります
+  （長時間のまとめ動画しか無い、他サイトでしか流通していない、など）。
   その曲は matches.csv で手動で video_id を入れれば create に反映されます。
 - 検索（yt-dlp）は YouTube 側の仕様変更・ブロックの影響を受けます。
   失敗した検索は cache に残らないので、再実行で再試行されます。
@@ -106,11 +149,14 @@ python make_playlists.py all                             # parse→search→crea
 
 ## ファイル構成
 
-| ファイル | 内容 |
+| ファイル / フォルダ | 内容 |
 |---|---|
+| `fpl2md/fpl2md.py` | `.fpl` → `.md` 変換の本体 |
+| `fpl2md/fpl2md.bat` | ドラッグ&ドロップ用ランチャー |
+| `fpl2md/README.md` | fpl2md の説明（対応形式・オプション・制限） |
 | `make_playlists.py` | 本体 |
 | `requirements.txt` | yt-dlp / google-api-python-client / google-auth-oauthlib |
-| `0000000X.md` | 入力（曲リスト） |
+| `0000000X.md` | 入力（fpl2md で作る曲リスト。このリポジトリには含めていません） |
 | `tracks.json` | parse の出力 |
 | `matches.csv` / `matches.json` | search の出力（csv が手修正用の正） |
 | `search_cache.json` | 検索キャッシュ（消せば再検索） |

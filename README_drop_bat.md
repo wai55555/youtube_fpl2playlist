@@ -3,7 +3,7 @@
 ## 置き場所
 
 `make_playlists_drop.bat` と `make_playlists.py` を、
-`client_secret.json` のあるフォルダ（例: `C:\github\make_playlists`）に置く。
+`client_secret.json` のあるフォルダ（例: `C:\github\youtube_fpl2playlist`）に置く。
 `.venv` がそのフォルダにあればそれを使い、無ければ通常の `python` を使う。
 
 同梱の `make_playlists.py` は最新版（作成直後の 404 再試行、終了時のプレイリスト URL 表示、
