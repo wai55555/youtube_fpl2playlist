@@ -1,0 +1,8 @@
+*
+!.gitignore
+!make_playlists.py
+!make_playlists_drop.bat
+!requirements.txt
+!README.md
+!README_drop_bat.md
+!PRIVACY.md
